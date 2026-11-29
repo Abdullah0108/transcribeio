@@ -1,28 +1,9 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AudioLines, Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { AudioLines } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 export function Header() {
-  const [dark, setDark] = useState(true);
   const isCombinePage = usePathname() === "/combine";
-
-  useEffect(() => {
-    const savedTheme = window.localStorage.getItem("voicescript-theme");
-    const useDark = savedTheme ? savedTheme === "dark" : true;
-    document.documentElement.classList.toggle("dark", useDark);
-    window.requestAnimationFrame(() => setDark(useDark));
-  }, []);
-
-  function toggleTheme() {
-    const nextDark = !dark;
-    document.documentElement.classList.toggle("dark", nextDark);
-    window.localStorage.setItem("voicescript-theme", nextDark ? "dark" : "light");
-    setDark(nextDark);
-  }
 
   return (
     <header className="border-b border-[var(--border)]">
@@ -47,19 +28,6 @@ export function Header() {
             <AudioLines aria-hidden="true" size={15} />
             <span>{isCombinePage ? "Transcribe audio" : "Combine audio"}</span>
           </Link>
-          <span className="hidden items-center gap-2 rounded-full border border-[var(--border)] px-3 py-1.5 text-xs sm:flex">
-            <span className="size-1.5 rounded-full bg-[var(--accent)]" />
-            English · Local processing
-          </span>
-          <Button
-            aria-label={`Switch to ${dark ? "light" : "dark"} theme`}
-            className="size-9"
-            onClick={toggleTheme}
-            size="icon"
-            variant="ghost"
-          >
-            {dark ? <Sun size={17} /> : <Moon size={17} />}
-          </Button>
         </div>
       </div>
     </header>
