@@ -86,7 +86,7 @@ export function AudioFileUploader({
           className={`flex min-h-[190px] w-full flex-col items-center justify-center rounded-xl border border-dashed px-5 py-7 text-center transition-colors lg:min-h-[92px] lg:py-2 ${
             dragging
               ? "border-[var(--accent)] bg-[var(--accent)]/[0.06]"
-              : "border-white/15 hover:border-white/30 hover:bg-white/[0.02]"
+              : "border-[var(--border-strong)] hover:border-[var(--accent)]/55 hover:bg-[var(--accent)]/[0.02]"
           }`}
           disabled={disabled}
           onClick={() => inputRef.current?.click()}
