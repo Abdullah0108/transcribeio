@@ -15,21 +15,6 @@
   --scrollbar-thumb: #b5a58e;
 }
 
-html.dark {
-  color-scheme: dark;
-  --background: #17130f;
-  --surface: #201a14;
-  --surface-raised: #2a2119;
-  --border: #47382a;
-  --foreground: #f3eadc;
-  --muted: #b0a08c;
-  --accent: #c29a6c;
-  --accent-contrast: #24190f;
-  --body-glow: rgb(194 154 108 / 8%);
-  --selection: rgb(194 154 108 / 28%);
-  --scrollbar-thumb: #604d37;
-}
-
 * {
   box-sizing: border-box;
 }
