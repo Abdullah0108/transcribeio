@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type RefObject } from "react";
-import { Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatClock } from "@/lib/time-formatter";
 
@@ -149,23 +149,30 @@ export function AudioPlayer({
             <label className="sr-only" htmlFor="compact-speed">
               Playback speed
             </label>
-            <select
-              aria-label="Playback speed"
-              className="surface-raised h-7 rounded-lg border border-[var(--border)] px-1 text-[10px] text-[var(--foreground)]"
-              id="compact-speed"
-              onChange={(event) => {
-                const nextSpeed = Number(event.currentTarget.value);
-                onSpeed(nextSpeed);
-                if (audioRef.current) audioRef.current.playbackRate = nextSpeed;
-              }}
-              value={speed}
-            >
-              {SPEEDS.map((option) => (
-                <option key={option} value={option}>
-                  {option}×
-                </option>
-              ))}
-            </select>
+            <div className="relative shrink-0">
+              <select
+                aria-label="Playback speed"
+                className="surface-raised h-7 appearance-none rounded-lg border border-[var(--border)] pl-1 pr-7 text-[10px] text-[var(--foreground)]"
+                id="compact-speed"
+                onChange={(event) => {
+                  const nextSpeed = Number(event.currentTarget.value);
+                  onSpeed(nextSpeed);
+                  if (audioRef.current) audioRef.current.playbackRate = nextSpeed;
+                }}
+                value={speed}
+              >
+                {SPEEDS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}×
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="muted pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                size={12}
+              />
+            </div>
           </div>
         )}
       </div>
@@ -210,22 +217,29 @@ export function AudioPlayer({
           </div>
           <label className="muted flex items-center gap-2 text-xs">
             Speed
-            <select
-              aria-label="Playback speed"
-              className="surface-raised rounded-lg border border-[var(--border)] px-2 py-1.5 text-xs text-[var(--foreground)]"
-              onChange={(event) => {
-                const nextSpeed = Number(event.currentTarget.value);
-                onSpeed(nextSpeed);
-                if (audioRef.current) audioRef.current.playbackRate = nextSpeed;
-              }}
-              value={speed}
-            >
-              {SPEEDS.map((option) => (
-                <option key={option} value={option}>
-                  {option}×
-                </option>
-              ))}
-            </select>
+            <span className="relative">
+              <select
+                aria-label="Playback speed"
+                className="surface-raised appearance-none rounded-lg border border-[var(--border)] pl-2 pr-8 py-1.5 text-xs text-[var(--foreground)]"
+                onChange={(event) => {
+                  const nextSpeed = Number(event.currentTarget.value);
+                  onSpeed(nextSpeed);
+                  if (audioRef.current) audioRef.current.playbackRate = nextSpeed;
+                }}
+                value={speed}
+              >
+                {SPEEDS.map((option) => (
+                  <option key={option} value={option}>
+                    {option}×
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className="muted pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2"
+                size={13}
+              />
+            </span>
           </label>
         </div>
       )}

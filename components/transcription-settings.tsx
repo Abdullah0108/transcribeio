@@ -1,6 +1,6 @@
 "use client";
 
-import { Cpu, Gauge, Sparkles } from "lucide-react";
+import { ChevronDown, Cpu, Gauge, Sparkles } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { parseTimestampOffset } from "@/lib/time-formatter";
 import type { TranscriptionSettings } from "@/types/transcription";
@@ -13,8 +13,10 @@ interface TranscriptionSettingsProps {
   onTranscriptStartAtChange: (value: string) => void;
 }
 
+const controlClass =
+  "surface-raised h-10 w-full rounded-lg border border-[var(--border)] text-sm text-[var(--foreground)] outline-none lg:h-8 lg:text-xs";
 const selectClass =
-  "surface-raised mt-2 h-10 w-full rounded-lg border border-[var(--border)] px-3 text-sm text-[var(--foreground)] outline-none lg:mt-2 lg:h-8 lg:px-2 lg:text-xs";
+  `${controlClass} appearance-none pl-3 pr-9 lg:pl-2 lg:pr-9`;
 
 export function TranscriptionSettingsPanel({
   settings,
@@ -39,32 +41,46 @@ export function TranscriptionSettingsPanel({
           <span className="flex items-center gap-1.5">
             <Cpu className="muted" size={14} /> Whisper model
           </span>
-          <select
-            className={selectClass}
-            disabled={disabled}
-            onChange={(event) => change("model", event.currentTarget.value as "tiny" | "base")}
-            value={settings.model}
-          >
-            <option value="tiny">Whisper Tiny · faster</option>
-            <option value="base">Whisper Base · more accurate</option>
-          </select>
+          <div className="relative mt-2">
+            <select
+              className={selectClass}
+              disabled={disabled}
+              onChange={(event) => change("model", event.currentTarget.value as "tiny" | "base")}
+              value={settings.model}
+            >
+              <option value="tiny">Whisper Tiny · faster</option>
+              <option value="base">Whisper Base · more accurate</option>
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              size={14}
+            />
+          </div>
         </label>
         <label className="text-xs font-medium">
           <span className="flex items-center gap-1.5">
             <Gauge className="muted" size={14} /> Interval
           </span>
-          <select
-            className={selectClass}
-            disabled={disabled}
-            onChange={(event) => change("interval", Number(event.currentTarget.value))}
-            value={settings.interval}
-          >
-            {[1, 2, 3, 5, 10].map((interval) => (
-              <option key={interval} value={interval}>
-                Every {interval} seconds
-              </option>
-            ))}
-          </select>
+          <div className="relative mt-2">
+            <select
+              className={selectClass}
+              disabled={disabled}
+              onChange={(event) => change("interval", Number(event.currentTarget.value))}
+              value={settings.interval}
+            >
+              {[1, 2, 3, 5, 10].map((interval) => (
+                <option key={interval} value={interval}>
+                  Every {interval} seconds
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden="true"
+              className="muted pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+              size={14}
+            />
+          </div>
         </label>
         <label className="text-xs font-medium sm:col-span-2 lg:col-span-1">
           <span className="flex items-center gap-1.5">
@@ -74,7 +90,7 @@ export function TranscriptionSettingsPanel({
             aria-describedby="transcript-start-help"
             aria-invalid={!isValidStartTime}
             autoComplete="off"
-            className={`${selectClass} ${isValidStartTime ? "" : "border-rose-400"}`}
+            className={`${controlClass} mt-2 px-3 lg:px-2 ${isValidStartTime ? "" : "border-rose-400"}`}
             disabled={disabled}
             inputMode="numeric"
             onChange={(event) =>

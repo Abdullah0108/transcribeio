@@ -9,6 +9,25 @@
   --foreground: #30291f;
   --muted: #776b5b;
   --accent: #6b472c;
+  --accent-contrast: #fffaf2;
+  --body-glow: rgb(107 71 44 / 8%);
+  --selection: rgb(107 71 44 / 22%);
+  --scrollbar-thumb: #b5a58e;
+}
+
+html.dark {
+  color-scheme: dark;
+  --background: #17130f;
+  --surface: #201a14;
+  --surface-raised: #2a2119;
+  --border: #47382a;
+  --foreground: #f3eadc;
+  --muted: #b0a08c;
+  --accent: #c29a6c;
+  --accent-contrast: #24190f;
+  --body-glow: rgb(194 154 108 / 8%);
+  --selection: rgb(194 154 108 / 28%);
+  --scrollbar-thumb: #604d37;
 }
 
 * {
@@ -17,7 +36,7 @@
 
 body {
   background:
-    radial-gradient(ellipse at 50% -18%, rgb(107 71 44 / 8%), transparent 48%),
+    radial-gradient(ellipse at 50% -18%, var(--body-glow), transparent 48%),
     var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
@@ -42,7 +61,7 @@ a:focus-visible {
 }
 
 ::selection {
-  background: rgb(107 71 44 / 22%);
+  background: var(--selection);
 }
 
 .surface {
@@ -64,7 +83,7 @@ a:focus-visible {
 
 .accent-bg {
   background: var(--accent);
-  color: #fffaf2;
+  color: var(--accent-contrast);
 }
 
 .range-accent {
@@ -72,7 +91,7 @@ a:focus-visible {
 }
 
 .scrollbar-thin {
-  scrollbar-color: #b5a58e transparent;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
   scrollbar-width: thin;
 }
 

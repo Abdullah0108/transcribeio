@@ -124,7 +124,7 @@ export function ExportButtons({
             aria-expanded={open}
             aria-haspopup="true"
             aria-label="Download transcript"
-            className="h-8 w-12 gap-1 px-2"
+            className="h-8 w-12 gap-1 pl-1 pr-3"
             disabled={disabled}
             onClick={() => {
               setError("");
