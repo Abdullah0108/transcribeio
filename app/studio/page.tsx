@@ -1,0 +1,3 @@
+import { redirect } from "next/navigation";import { supabaseServer } from "@/lib/supabase/server";import { VoiceTranscriber } from "@/components/voice-transcriber";
+export const instant = false;
+export default async function StudioPage({searchParams}:{searchParams:Promise<{transcript?:string|string[]}>}){const client=await supabaseServer();const {data:{user}}=await client.auth.getUser();if(!user)redirect("/login");const {data:profile}=await client.from("profiles").select("lifetime_access").eq("id",user.id).single();if(!profile?.lifetime_access)redirect("/pricing");const {transcript}=await searchParams;return <VoiceTranscriber initialTranscriptId={typeof transcript==="string"?transcript:undefined}/>}

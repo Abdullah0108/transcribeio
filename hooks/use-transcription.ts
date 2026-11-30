@@ -303,6 +303,7 @@ export function useTranscription() {
 
   return {
     segments,
+    loadSegments: setSegments,
     progress,
     error,
     isBusy: ["preparing", "loading", "transcribing"].includes(progress.stage),

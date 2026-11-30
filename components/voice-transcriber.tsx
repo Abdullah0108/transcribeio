@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   ShieldCheck,
+  Save,
   Sparkles,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio-player";
@@ -30,7 +31,7 @@ const INITIAL_SETTINGS: TranscriptionSettings = {
   model: "tiny",
 };
 
-export function VoiceTranscriber() {
+export function VoiceTranscriber({initialTranscriptId}:{initialTranscriptId?:string}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [audio, setAudio] = useState<{
     file: File;
@@ -48,6 +49,13 @@ export function VoiceTranscriber() {
   const [transcriptStartOffset, setTranscriptStartOffset] = useState(0);
   const [validTranscriptStartAt, setValidTranscriptStartAt] = useState(true);
   const transcription = useTranscription();
+  const loadSegments = transcription.loadSegments;
+  const [savedId,setSavedId]=useState(initialTranscriptId);
+  const [savedTitle,setSavedTitle]=useState("");
+  const [saveMessage,setSaveMessage]=useState("");
+  const [saving,setSaving]=useState(false);
+  useEffect(()=>{if(!initialTranscriptId)return;let active=true;fetch(`/api/transcripts/${initialTranscriptId}`).then(r=>{if(!r.ok)throw new Error("Could not open transcript");return r.json()}).then(data=>{if(active){loadSegments(data.segments);setSavedTitle(data.title);setTranscriptStartOffset(data.time_offset);setTranscriptStartAt(`${Math.floor(data.time_offset/60)}:${String(data.time_offset%60).padStart(2,"0")}`);}}).catch(()=>{if(active)setSaveMessage("Could not open saved transcript.")});return()=>{active=false};},[initialTranscriptId,loadSegments]);
+  async function saveTranscript(){if(!transcription.segments.length)return;setSaving(true);setSaveMessage("");try{const title=savedTitle||audio?.file.name||"Untitled transcript";const response=await fetch("/api/transcripts",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:savedId,title,segments:transcription.segments,timeOffset:transcriptStartOffset})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not save transcript");setSavedId(data.id);setSavedTitle(title);setSaveMessage("Saved to your library.");}catch(error){setSaveMessage(error instanceof Error?error.message:"Could not save transcript");}finally{setSaving(false)}}
   const visibleError = fileError || transcription.error;
   const transcriptStatus =
     !transcription.isBusy &&
@@ -76,6 +84,7 @@ export function VoiceTranscriber() {
 
   function setPlayableAudio(file: File) {
     transcription.reset();
+    setSavedId(undefined);setSavedTitle("");setSaveMessage("");
     clearPlayableAudio();
     const url = URL.createObjectURL(file);
     audioUrlRef.current = url;
@@ -110,7 +119,7 @@ export function VoiceTranscriber() {
           <div>
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/20 bg-[var(--accent)]/[0.055] px-3 py-1.5 text-[11px] text-[var(--accent)]">
               <Sparkles size={13} />
-              Free forever · Private by design
+              Lifetime access · Private audio
             </div>
             <h1 className="max-w-3xl text-3xl font-semibold tracking-[-0.045em] sm:text-[42px] sm:leading-[1.15]">
               Every word, right on time.
@@ -126,7 +135,7 @@ export function VoiceTranscriber() {
             </span>
             <span>
               <span className="block font-medium">Your audio stays yours</span>
-              <span className="muted mt-0.5 block">No uploads. No account. No fees.</span>
+              <span className="muted mt-0.5 block">Audio never leaves your device.</span>
             </span>
           </div>
         </section>
@@ -207,6 +216,7 @@ export function VoiceTranscriber() {
                       }
                       onClick={() => {
                         setFileError("");
+                        setSavedId(undefined);setSaveMessage("");
                         if (audio) {
                           void transcription.start(
                             audio.file,
@@ -248,6 +258,7 @@ export function VoiceTranscriber() {
           </div>
 
           <Card className="flex h-[min(76vh,780px)] min-h-[520px] flex-col overflow-hidden lg:h-full lg:min-h-0">
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-2"><input aria-label="Transcript title" className="min-w-0 flex-1 bg-transparent text-xs outline-none" maxLength={200} onChange={e=>setSavedTitle(e.target.value)} placeholder="Transcript title" value={savedTitle||audio?.file.name||""}/><span aria-live="polite" className="muted hidden text-xs sm:block">{saveMessage}</span><Button disabled={saving||!transcription.segments.length} onClick={()=>void saveTranscript()} variant="secondary"><Save size={14}/>{saving?"Saving...":"Save"}</Button></div>
             <TranscriptEditor
               allowEditing={settings.allowEditing}
               currentTime={currentTime}
@@ -271,8 +282,7 @@ export function VoiceTranscriber() {
         </div>
 
         <footer className="muted mt-12 border-t border-[var(--border)] pt-5 text-center text-[10px] lg:hidden">
-          VoiceScript AI · Runs entirely in your browser · Free, private, and open
-          source models
+          VoiceScript AI · Audio processed locally · Transcripts saved to your account
         </footer>
       </main>
     </div>

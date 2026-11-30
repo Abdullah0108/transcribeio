@@ -215,7 +215,7 @@ export function AudioCombiner() {
         <section className="mb-8">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/20 bg-[var(--accent)]/[0.055] px-3 py-1.5 text-[11px] text-[var(--accent)]">
             <Sparkles size={13} />
-            Free · Private · Processed on your device
+            Lifetime access · Private · Processed on your device
           </div>
           <h1 className="text-3xl font-semibold tracking-[-0.045em] sm:text-[42px]">
             Combine audio parts
@@ -284,7 +284,7 @@ export function AudioCombiner() {
                 Parts are joined without added silence and converted to mono
                 16 kHz WAV for speech. The combined WAV can be downloaded here,
                 then opened on the{" "}
-                <Link className="accent-text underline underline-offset-2" href="/">
+                <Link className="accent-text underline underline-offset-2" href="/studio">
                   transcription page
                 </Link>
                 .

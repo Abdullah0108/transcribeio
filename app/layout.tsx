@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VoiceScript AI — Private, local transcription",
+  title: "VoiceScript | Private transcription, yours for life",
   description:
-    "Turn English audio into editable, precisely timed transcripts. Free, private, and processed on your device.",
+    "Turn English audio into editable, precisely timed transcripts. Process audio privately and save your work with one lifetime purchase.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
