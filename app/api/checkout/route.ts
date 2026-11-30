@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     line_items: [{ price_data: {
       currency: "usd",
       unit_amount: 4900,
-      product_data: { name: "VoiceScript Lifetime Access", description: "One-time purchase for lifetime access to VoiceScript." },
+      product_data: { name: "Transcribeio Lifetime Access", description: "One-time purchase for lifetime access to Transcribeio." },
     }, quantity: 1 }],
     success_url: `${origin}/profile?checkout=success`,
     cancel_url: `${origin}/pricing?checkout=cancelled`,

@@ -9,7 +9,7 @@ export function Header() {
     <header className="border-b border-[var(--border)]">
       <div className="mx-auto flex h-16 max-w-[1680px] items-center justify-between px-4 sm:px-6">
         <Link
-          aria-label="VoiceScript AI home"
+          aria-label="Transcribeio home"
           className="flex items-center gap-3"
           href="/profile"
         >
@@ -17,7 +17,7 @@ export function Header() {
             <AudioLines aria-hidden="true" size={19} />
           </span>
           <span className="text-[15px] font-semibold tracking-tight">
-            VoiceScript <span className="muted font-normal">AI</span>
+            Transcribeio
           </span>
         </Link>
         <div className="flex items-center gap-3">

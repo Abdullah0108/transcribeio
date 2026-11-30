@@ -91,7 +91,7 @@ export function useTranscription() {
           const createWorker = () =>
             new Worker(
               new URL("../workers/transcription.worker.ts", import.meta.url),
-              { type: "module", name: "voicescript-transcription" },
+              { type: "module", name: "transcribeio-transcription" },
             );
           const attachWorker = (activeWorker: Worker) => {
             activeWorker.onmessage = (event: MessageEvent<WorkerResponse>) => {

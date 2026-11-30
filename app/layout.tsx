@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VoiceScript | Private transcription, yours for life",
+  title: "Transcribeio | Private transcription, yours for life",
   description:
     "Turn English audio into editable, precisely timed transcripts. Process audio privately and save your work with one lifetime purchase.",
 };

@@ -154,7 +154,7 @@ export function AudioCombiner() {
 
       worker = new Worker(
         new URL("../workers/mp3-encoder.worker.ts", import.meta.url),
-        { type: "module", name: "voicescript-mp3-encoder" },
+        { type: "module", name: "transcribeio-mp3-encoder" },
       );
       mp3WorkerRef.current = worker;
       worker.onmessage = (event: MessageEvent<Mp3EncoderResponse>) => {

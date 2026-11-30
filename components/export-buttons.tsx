@@ -31,7 +31,7 @@ export function ExportButtons({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const baseName =
     filename.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9-_]+/g, "-") ||
-    "voicescript-transcript";
+    "transcribeio-transcript";
 
   async function copyTranscript() {
     try {

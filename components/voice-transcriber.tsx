@@ -263,7 +263,7 @@ export function VoiceTranscriber({initialTranscriptId}:{initialTranscriptId?:str
               allowEditing={settings.allowEditing}
               currentTime={currentTime}
               exportsDisabled={!validTranscriptStartAt}
-              filename={audio?.file.name ?? "voicescript-transcript"}
+              filename={audio?.file.name ?? "transcribeio-transcript"}
               compactSettings={compactSettings}
               statusMessage={transcriptStatus}
               settings={settings}
@@ -282,7 +282,7 @@ export function VoiceTranscriber({initialTranscriptId}:{initialTranscriptId?:str
         </div>
 
         <footer className="muted mt-12 border-t border-[var(--border)] pt-5 text-center text-[10px] lg:hidden">
-          VoiceScript AI · Audio processed locally · Transcripts saved to your account
+          Transcribeio · Audio processed locally · Transcripts saved to your account
         </footer>
       </main>
     </div>
