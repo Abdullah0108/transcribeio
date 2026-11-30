@@ -12,7 +12,6 @@ import type {
   TranscriptionSettings,
   WorkerRequest,
   WorkerResponse,
-  WordTimestamp,
 } from "@/types/transcription";
 
 const INITIAL_PROGRESS: TranscriptionProgress = {
@@ -78,14 +77,9 @@ export function useTranscription() {
           device: null,
         });
 
-        const worker = new Worker(
-          new URL("../workers/transcription.worker.ts", import.meta.url),
-          { type: "module", name: "voicescript-transcription" },
-        );
-        workerRef.current = worker;
-
         await new Promise<void>((resolve, reject) => {
           let settled = false;
+          let worker: Worker;
           const finish = () => {
             if (settled) return;
             settled = true;
@@ -94,106 +88,146 @@ export function useTranscription() {
           };
           settleRef.current = finish;
 
-          worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-            if (runId !== runIdRef.current) {
-              finish();
-              return;
-            }
+          const createWorker = () =>
+            new Worker(
+              new URL("../workers/transcription.worker.ts", import.meta.url),
+              { type: "module", name: "voicescript-transcription" },
+            );
+          const attachWorker = (activeWorker: Worker) => {
+            activeWorker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+              if (activeWorker !== worker) return;
+              if (runId !== runIdRef.current) {
+                finish();
+                return;
+              }
 
-            const message = event.data;
-            if (message.type === "STATUS") {
-              setProgress((current) => ({
-                ...current,
-                stage: "loading",
-                message: message.message,
-              }));
-            } else if (message.type === "MODEL_PROGRESS") {
-              setProgress((current) => ({
-                ...current,
-                stage: "loading",
-                modelProgress: message.progress,
-                message: message.message,
-              }));
-            } else if (message.type === "TRANSCRIPTION_PROGRESS") {
-              setProgress((current) => ({
-                ...current,
-                stage: "transcribing",
-                progress: message.progress,
-                message: "Transcribing audio locally",
-              }));
-            } else if (message.type === "DEVICE") {
-              setProgress((current) => ({ ...current, device: message.device }));
-            } else if (message.type === "COMPLETE" || message.type === "CANCELLED") {
-              const recognizedWords = message.words as WordTimestamp[];
-              const alignment = referenceScript.trim()
-                ? alignReferenceScript(
-                    referenceScript,
-                    recognizedWords,
+              const message = event.data;
+              if (message.type === "STATUS") {
+                setProgress((current) => ({
+                  ...current,
+                  stage: "loading",
+                  message: message.message,
+                }));
+              } else if (message.type === "MODEL_PROGRESS") {
+                setProgress((current) => ({
+                  ...current,
+                  stage: "loading",
+                  modelProgress: message.progress,
+                  message: message.message,
+                }));
+              } else if (message.type === "TRANSCRIPTION_PROGRESS") {
+                setProgress((current) => ({
+                  ...current,
+                  stage: "transcribing",
+                  progress: message.progress,
+                  message: "Transcribing audio locally",
+                }));
+              } else if (message.type === "DEVICE") {
+                setProgress((current) => ({ ...current, device: message.device }));
+              } else if (message.type === "WASM_FALLBACK") {
+                setProgress((current) => ({
+                  ...current,
+                  stage: "loading",
+                  modelProgress: null,
+                  device: null,
+                  message: "Restarting transcription with the WASM engine",
+                }));
+                activeWorker.terminate();
+                worker = createWorker();
+                workerRef.current = worker;
+                attachWorker(worker);
+                const fallbackRequest: WorkerRequest = {
+                  type: "START",
+                  audio: message.audio,
+                  duration: message.duration,
+                  model: message.model,
+                  device: "wasm",
+                  resume: {
+                    chunkStart: message.chunkStart,
+                    words: message.words,
+                  },
+                };
+                worker.postMessage(fallbackRequest, [message.audio]);
+                if (cancelRequestedRef.current) {
+                  worker.postMessage({ type: "CANCEL" } satisfies WorkerRequest);
+                }
+              } else if (message.type === "COMPLETE" || message.type === "CANCELLED") {
+                const recognizedWords = message.words;
+                const alignment = referenceScript.trim()
+                  ? alignReferenceScript(
+                      referenceScript,
+                      recognizedWords,
+                      prepared.duration,
+                    )
+                  : null;
+                const words = alignment?.words ?? recognizedWords;
+                setSegments(
+                  buildTranscriptIntervals(
+                    words,
                     prepared.duration,
-                  )
-                : null;
-              const words = alignment?.words ?? recognizedWords;
-              setSegments(
-                buildTranscriptIntervals(
-                  words,
-                  prepared.duration,
-                  settings.interval,
-                  settings.includeEmpty,
-                  alignment ? true : settings.punctuation,
-                ),
+                    settings.interval,
+                    settings.includeEmpty,
+                    alignment ? true : settings.punctuation,
+                  ),
+                );
+                const cancelled = message.type === "CANCELLED";
+                const completionMessage = alignment
+                  ? alignment.totalWords === 0
+                    ? "The reference script contains no words to align."
+                    : alignment.matchedWords === alignment.totalWords
+                    ? `Reference script applied; all ${alignment.totalWords} words matched to audio timings.`
+                    : `Reference script applied; ${alignment.matchedWords}/${alignment.totalWords} words matched directly. Review estimated timestamps.`
+                  : "Transcription complete";
+                setProgress((current) => ({
+                  ...current,
+                  stage: cancelled ? "cancelled" : "complete",
+                  progress: cancelled ? current.progress : 100,
+                  message:
+                    cancelled
+                      ? words.length
+                        ? "Stopped. Partial transcript is available."
+                        : "Stopped before any speech was transcribed."
+                      : recognizedWords.length
+                        ? completionMessage
+                        : "No speech was detected in this recording",
+                }));
+                finish();
+              } else if (message.type === "ERROR") {
+                setError(message.message);
+                setProgress((current) => ({
+                  ...current,
+                  stage: "error",
+                  message: message.message,
+                }));
+                const workerError = new Error(message.message);
+                settled = true;
+                settleRef.current = null;
+                reject(workerError);
+              }
+            };
+
+            activeWorker.onerror = (event) => {
+              if (activeWorker !== worker) return;
+              const workerError = new Error(
+                event.message || "The transcription worker stopped unexpectedly.",
               );
-              const cancelled = message.type === "CANCELLED";
-              const completionMessage = alignment
-                ? alignment.totalWords === 0
-                  ? "The reference script contains no words to align."
-                  : alignment.matchedWords === alignment.totalWords
-                  ? `Reference script applied; all ${alignment.totalWords} words matched to audio timings.`
-                  : `Reference script applied; ${alignment.matchedWords}/${alignment.totalWords} words matched directly. Review estimated timestamps.`
-                : "Transcription complete";
-              setProgress((current) => ({
-                ...current,
-                stage: cancelled ? "cancelled" : "complete",
-                progress: cancelled ? current.progress : 100,
-                message:
-                  cancelled
-                    ? words.length
-                      ? "Stopped. Partial transcript is available."
-                      : "Stopped before any speech was transcribed."
-                    : recognizedWords.length
-                      ? completionMessage
-                      : "No speech was detected in this recording",
-              }));
-              finish();
-            } else if (message.type === "ERROR") {
-              setError(message.message);
-              setProgress((current) => ({
-                ...current,
-                stage: "error",
-                message: message.message,
-              }));
-              const workerError = new Error(message.message);
+              if (runId === runIdRef.current) {
+                setError(workerError.message);
+                setProgress((current) => ({
+                  ...current,
+                  stage: "error",
+                  message: workerError.message,
+                }));
+              }
               settled = true;
               settleRef.current = null;
               reject(workerError);
-            }
+            };
           };
 
-          worker.onerror = (event) => {
-            const workerError = new Error(
-              event.message || "The transcription worker stopped unexpectedly.",
-            );
-            if (runId === runIdRef.current) {
-              setError(workerError.message);
-              setProgress((current) => ({
-                ...current,
-                stage: "error",
-                message: workerError.message,
-              }));
-            }
-            settled = true;
-            settleRef.current = null;
-            reject(workerError);
-          };
+          worker = createWorker();
+          workerRef.current = worker;
+          attachWorker(worker);
 
           const sampleBuffer = prepared.samples.buffer;
           let transferBuffer: ArrayBuffer;

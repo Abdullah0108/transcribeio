@@ -11,8 +11,6 @@ export interface ReferenceAlignment {
   totalWords: number;
 }
 
-const LOOKAHEAD = 3;
-
 function normalizeWord(text: string): string {
   return text
     .toLocaleLowerCase()
@@ -35,18 +33,6 @@ function tokenizeScript(script: string): ScriptToken[] {
     previousEnd = end;
     return token;
   });
-}
-
-function findAhead(
-  target: string,
-  words: string[],
-  start: number,
-): number {
-  if (!target) return -1;
-  for (let offset = 1; offset <= LOOKAHEAD; offset += 1) {
-    if (words[start + offset] === target) return offset;
-  }
-  return -1;
 }
 
 function typicalWordDuration(words: Array<WordTimestamp | null>): number {
@@ -126,74 +112,101 @@ export function alignReferenceScript(
 ): ReferenceAlignment {
   const tokens = tokenizeScript(script);
   const spoken = [...recognizedWords].sort((left, right) => left.start - right.start);
-  const totalWords = tokens.filter((token) => token.normalized).length;
+  const scriptWordIndexes = tokens.flatMap((token, index) =>
+    token.normalized ? [index] : [],
+  );
+  const totalWords = scriptWordIndexes.length;
   if (spoken.length === 0 || totalWords === 0) {
     return { words: [], matchedWords: 0, totalWords };
   }
 
-  const scriptWords = tokens.map((token) => token.normalized);
+  const scriptWords = scriptWordIndexes.map((index) => tokens[index].normalized);
   const recognized = spoken.map((word) => normalizeWord(word.text));
-  const times: Array<WordTimestamp | null> = Array(tokens.length).fill(null);
-  let scriptIndex = 0;
-  let spokenIndex = 0;
-  let matchedWords = 0;
-
-  while (scriptIndex < tokens.length && spokenIndex < spoken.length) {
-    const scriptWord = scriptWords[scriptIndex];
-    const spokenWord = recognized[spokenIndex];
-
-    if (!scriptWord) {
-      scriptIndex += 1;
-      continue;
-    }
-    if (!spokenWord) {
-      spokenIndex += 1;
-      continue;
-    }
-    if (scriptWord === spokenWord) {
-      times[scriptIndex] = spoken[spokenIndex];
-      matchedWords += 1;
-      scriptIndex += 1;
-      spokenIndex += 1;
-      continue;
-    }
-
-    const extraSpeechOffset = findAhead(
-      scriptWord,
-      recognized,
-      spokenIndex,
-    );
-    const missingSpeechOffset = findAhead(
-      spokenWord,
-      scriptWords,
-      scriptIndex,
-    );
-
-    if (
-      extraSpeechOffset !== -1 &&
-      (missingSpeechOffset === -1 ||
-        extraSpeechOffset <= missingSpeechOffset)
-    ) {
-      spokenIndex += extraSpeechOffset;
-      continue;
-    }
-    if (missingSpeechOffset !== -1) {
-      scriptIndex += missingSpeechOffset;
-      continue;
-    }
-
-    times[scriptIndex] = spoken[spokenIndex];
-    scriptIndex += 1;
-    spokenIndex += 1;
+  const columns = spoken.length + 1;
+  const trace = new Uint8Array((scriptWords.length + 1) * columns);
+  const SKIP_SCRIPT = 1;
+  const SKIP_SPOKEN = 2;
+  const MATCH_OR_REPLACE = 3;
+  for (let index = 1; index < columns; index += 1) {
+    trace[index] = SKIP_SPOKEN;
   }
 
+  let previousCosts = new Uint32Array(columns);
+  let currentCosts = new Uint32Array(columns);
+  for (let index = 0; index < columns; index += 1) {
+    previousCosts[index] = index;
+  }
+
+  for (let row = 1; row <= scriptWords.length; row += 1) {
+    currentCosts[0] = row;
+    trace[row * columns] = SKIP_SCRIPT;
+    for (let column = 1; column < columns; column += 1) {
+      const sameWord = scriptWords[row - 1] === recognized[column - 1];
+      let bestCost = previousCosts[column - 1] + (sameWord ? 0 : 1);
+      let direction = MATCH_OR_REPLACE;
+
+      const skipSpokenCost = currentCosts[column - 1] + 1;
+      if (skipSpokenCost <= bestCost) {
+        bestCost = skipSpokenCost;
+        direction = SKIP_SPOKEN;
+      }
+
+      const skipScriptCost = previousCosts[column] + 1;
+      if (skipScriptCost < bestCost) {
+        bestCost = skipScriptCost;
+        direction = SKIP_SCRIPT;
+      }
+
+      currentCosts[column] = bestCost;
+      trace[row * columns + column] = direction;
+    }
+
+    [previousCosts, currentCosts] = [currentCosts, previousCosts];
+  }
+
+  const times: Array<WordTimestamp | null> = Array(tokens.length).fill(null);
+  const matchedSpokenIndexes = new Set<number>();
+  let scriptIndex = scriptWords.length;
+  let spokenIndex = spoken.length;
+  let matchedWords = 0;
+
+  while (scriptIndex > 0 && spokenIndex > 0) {
+    const direction = trace[scriptIndex * columns + spokenIndex];
+    if (direction === MATCH_OR_REPLACE) {
+      const scriptTokenIndex = scriptWordIndexes[scriptIndex - 1];
+      const spokenWord = spoken[spokenIndex - 1];
+      times[scriptTokenIndex] = spokenWord;
+      matchedSpokenIndexes.add(spokenIndex - 1);
+      if (scriptWords[scriptIndex - 1] === recognized[spokenIndex - 1]) {
+        matchedWords += 1;
+      }
+      scriptIndex -= 1;
+      spokenIndex -= 1;
+    } else if (direction === SKIP_SPOKEN) {
+      spokenIndex -= 1;
+    } else {
+      scriptIndex -= 1;
+    }
+  }
+
+  const lastAlignedScriptEnd = Math.max(
+    0,
+    ...times.flatMap((time) => (time ? [time.end] : [])),
+  );
   fillMissingTimes(times, duration, typicalWordDuration(times));
 
-  const words = tokens.flatMap((token, index) => {
+  const scriptTimedWords = tokens.flatMap((token, index) => {
     const time = times[index];
     if (!time) return [];
     return [{ start: time.start, end: time.end, text: token.text }];
   });
+  const trailingSpeech = spoken.filter(
+    (word, index) =>
+      !matchedSpokenIndexes.has(index) && word.start >= lastAlignedScriptEnd,
+  );
+  const words = [...scriptTimedWords, ...trailingSpeech].sort(
+    (left, right) => left.start - right.start,
+  );
 
   return {
     words,

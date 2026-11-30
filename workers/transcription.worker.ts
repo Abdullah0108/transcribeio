@@ -35,6 +35,26 @@ function post(message: WorkerResponse): void {
   self.postMessage(message);
 }
 
+function restartWithWasm(
+  audio: ArrayBuffer,
+  duration: number,
+  model: ModelChoice,
+  chunkStart: number,
+  words: WordTimestamp[],
+): void {
+  self.postMessage(
+    {
+      type: "WASM_FALLBACK",
+      audio,
+      duration,
+      model,
+      chunkStart,
+      words,
+    } satisfies WorkerResponse,
+    { transfer: [audio] },
+  );
+}
+
 function modelProgress(info: ProgressInfo): void {
   if (info.status === "progress_total") {
     post({
@@ -131,8 +151,11 @@ function isDuplicateWord(
 
 async function transcribe(
   audio: Float32Array,
+  audioBuffer: ArrayBuffer,
   duration: number,
   model: ModelChoice,
+  forceWasm: boolean,
+  resume?: { chunkStart: number; words: WordTimestamp[] },
 ): Promise<void> {
   configureLocalCache();
   let transcriber: Transcriber | null = null;
@@ -141,33 +164,60 @@ async function transcribe(
   const gpuNavigator = navigator as Navigator & {
     gpu?: { requestAdapter: () => Promise<object | null> };
   };
-  if (gpuNavigator.gpu) {
+  const useWebGpu = model === "tiny" && !forceWasm;
+  if (useWebGpu && gpuNavigator.gpu) {
+    let adapter: object | null = null;
     try {
       post({ type: "STATUS", message: "Checking WebGPU support" });
-      const adapter = await gpuNavigator.gpu.requestAdapter();
-      if (adapter) {
-        post({ type: "STATUS", message: "Loading Whisper with WebGPU" });
-        transcriber = await loadTranscriber(model, "webgpu");
-        device = "webgpu";
-      }
+      adapter = await gpuNavigator.gpu.requestAdapter();
     } catch {
       post({
         type: "STATUS",
         message: "WebGPU is unavailable here. Switching to the WASM engine.",
       });
     }
+
+    if (adapter) {
+      post({ type: "STATUS", message: "Loading Whisper with WebGPU" });
+      try {
+        transcriber = await loadTranscriber(model, "webgpu");
+        device = "webgpu";
+      } catch {
+        if (cancelled) {
+          post({ type: "CANCELLED", words: resume?.words ?? [] });
+          return;
+        }
+        post({
+          type: "STATUS",
+          message: "WebGPU could not start. Restarting with the WASM engine.",
+        });
+        restartWithWasm(
+          audioBuffer,
+          duration,
+          model,
+          resume?.chunkStart ?? 0,
+          resume?.words ?? [],
+        );
+        return;
+      }
+    }
   }
 
   if (!transcriber) {
-    post({ type: "STATUS", message: "Loading Whisper with the WASM engine" });
+    post({
+      type: "STATUS",
+      message:
+        model === "base"
+          ? "Whisper Base is using WASM to avoid WebGPU runtime errors"
+          : "Loading Whisper with the WASM engine",
+    });
     transcriber = await loadTranscriber(model, "wasm");
     device = "wasm";
   }
   post({ type: "DEVICE", device });
 
-  const words: WordTimestamp[] = [];
-  let chunkStart = 0;
-  let fallbackAttempted = device === "wasm";
+  const words: WordTimestamp[] = resume?.words ?? [];
+  let chunkStart = resume?.chunkStart ?? 0;
 
   while (chunkStart < duration && !cancelled) {
     const chunkEnd = Math.min(chunkStart + CHUNK_SECONDS, duration);
@@ -183,19 +233,16 @@ async function transcribe(
         return_timestamps: "word",
       });
     } catch (error) {
-      if (device !== "webgpu" || fallbackAttempted) throw error;
-      fallbackAttempted = true;
+      if (device !== "webgpu" || cancelled) {
+        if (cancelled) break;
+        throw error;
+      }
       post({
         type: "STATUS",
-        message: "WebGPU ran out of resources. Retrying with the WASM engine.",
+        message: "WebGPU failed. Restarting this chunk with the WASM engine.",
       });
-      transcriber = await loadTranscriber(model, "wasm");
-      device = "wasm";
-      post({ type: "DEVICE", device });
-      output = await transcriber(audioChunk, {
-        sampling_rate: SAMPLE_RATE,
-        return_timestamps: "word",
-      });
+      restartWithWasm(audioBuffer, duration, model, chunkStart, words);
+      return;
     }
 
     const chunkWords = extractWords(output, chunkStart, duration);
@@ -233,8 +280,11 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   post({ type: "STATUS", message: "Starting local transcription" });
   void transcribe(
     new Float32Array(request.audio),
+    request.audio,
     request.duration,
     request.model,
+    request.device === "wasm",
+    request.resume,
   ).catch((error: unknown) => {
     const message =
       error instanceof Error ? error.message : "The transcription worker failed.";

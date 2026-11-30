@@ -19,6 +19,11 @@ export type WorkerRequest =
       audio: ArrayBuffer;
       duration: number;
       model: ModelChoice;
+      device?: "wasm";
+      resume?: {
+        chunkStart: number;
+        words: WordTimestamp[];
+      };
     }
   | { type: "CANCEL" };
 
@@ -32,6 +37,14 @@ export type WorkerResponse =
     }
   | { type: "TRANSCRIPTION_PROGRESS"; progress: number }
   | { type: "DEVICE"; device: "webgpu" | "wasm" }
+  | {
+      type: "WASM_FALLBACK";
+      audio: ArrayBuffer;
+      duration: number;
+      model: ModelChoice;
+      chunkStart: number;
+      words: WordTimestamp[];
+    }
   | { type: "COMPLETE"; words: WordTimestamp[] }
   | { type: "CANCELLED"; words: WordTimestamp[] }
   | { type: "ERROR"; message: string };

@@ -49,7 +49,7 @@ export function TranscriptionSettingsPanel({
               value={settings.model}
             >
               <option value="tiny">Whisper Tiny · faster</option>
-              <option value="base">Whisper Base · more accurate</option>
+              <option value="base">Whisper Base · more accurate · WASM</option>
             </select>
             <ChevronDown
               aria-hidden="true"

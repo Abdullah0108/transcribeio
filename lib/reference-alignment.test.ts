@@ -51,6 +51,52 @@ test("aligns a reference script past repeated ASR words", () => {
   assert.equal(result.matchedWords, 8);
 });
 
+test("keeps script words aligned after long runs of extra ASR words", () => {
+  const result = alignReferenceScript(
+    "We begin the final story.",
+    [
+      { start: 0, end: 0.2, text: " We" },
+      { start: 0.3, end: 0.4, text: " uh" },
+      { start: 0.4, end: 0.5, text: " and" },
+      { start: 0.5, end: 0.6, text: " then" },
+      { start: 0.6, end: 0.7, text: " finally" },
+      { start: 0.7, end: 0.8, text: " well" },
+      { start: 1, end: 1.2, text: " begin" },
+      { start: 1.2, end: 1.3, text: " the" },
+      { start: 1.4, end: 1.7, text: " final" },
+      { start: 1.8, end: 2, text: " story." },
+    ],
+    3,
+  );
+
+  assert.deepEqual(
+    result.words.map((word) => word.start),
+    [0, 1, 1.2, 1.4, 1.8],
+  );
+  assert.equal(result.matchedWords, 5);
+});
+
+test("retains recognized speech after the reference script ends", () => {
+  const result = alignReferenceScript(
+    "We are done.",
+    [
+      { start: 0, end: 0.2, text: " We" },
+      { start: 0.3, end: 0.5, text: " are" },
+      { start: 0.6, end: 0.9, text: " done." },
+      { start: 8, end: 8.2, text: " We" },
+      { start: 8.3, end: 8.5, text: " are" },
+      { start: 8.6, end: 8.9, text: " done." },
+    ],
+    10,
+  );
+
+  assert.deepEqual(
+    result.words.map((word) => word.start),
+    [0, 0.3, 0.6, 8, 8.3, 8.6],
+  );
+  assert.equal(result.matchedWords, 3);
+});
+
 test("estimates timestamps only for reference words missing from ASR", () => {
   const result = alignReferenceScript(
     "Hello wonderful world.",
