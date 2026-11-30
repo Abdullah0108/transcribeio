@@ -5,7 +5,7 @@ A browser-based English audio transcriber with account-based transcript storage 
 ## SaaS setup
 
 1. Create a Supabase project, run `supabase/schema.sql` in the SQL editor, and set the site URL and `/auth/callback` redirect URL in Supabase Auth settings.
-2. Copy `.env.example` to `.env.local` and fill in the Supabase project URL, publishable key, and secret key. The JWKS URL is optional; the Supabase SDK handles session verification.
+2. Copy `.env.example` to `.env.local` and fill in the Supabase secret key. The public URL and publishable key default to this project's values; set both variables to use another project. The JWKS URL is optional; the Supabase SDK handles session verification.
 3. Create a Stripe account and set `STRIPE_SECRET_KEY`. Configure a webhook pointing to `/api/stripe/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`; set `STRIPE_WEBHOOK_SECRET` to its signing secret.
 4. Set your real business contact, refund policy, governing business information, and legal details in the Privacy Policy and Terms before launch. The displayed price is $49 USD and is defined in `app/api/checkout/route.ts`.
 
