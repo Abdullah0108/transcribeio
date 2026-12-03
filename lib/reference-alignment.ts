@@ -9,6 +9,7 @@ export interface ReferenceAlignment {
   words: WordTimestamp[];
   matchedWords: number;
   totalWords: number;
+  untimedWords: number;
 }
 
 function normalizeWord(text: string): string {
@@ -91,10 +92,8 @@ function fillMissingTimes(
       }
     } else if (previous) {
       for (let offset = 0; offset < count; offset += 1) {
-        const wordStart = Math.min(
-          duration,
-          previous.end + estimatedWordDuration * offset,
-        );
+        const wordStart = previous.end + estimatedWordDuration * offset;
+        if (wordStart >= duration) break;
         times[start + offset] = {
           start: wordStart,
           end: Math.min(duration, wordStart + estimatedWordDuration),
@@ -117,7 +116,7 @@ export function alignReferenceScript(
   );
   const totalWords = scriptWordIndexes.length;
   if (spoken.length === 0 || totalWords === 0) {
-    return { words: [], matchedWords: 0, totalWords };
+    return { words: [], matchedWords: 0, totalWords, untimedWords: totalWords };
   }
 
   const scriptWords = scriptWordIndexes.map((index) => tokens[index].normalized);
@@ -194,6 +193,7 @@ export function alignReferenceScript(
     ...times.flatMap((time) => (time ? [time.end] : [])),
   );
   fillMissingTimes(times, duration, typicalWordDuration(times));
+  const untimedWords = scriptWordIndexes.filter((index) => !times[index]).length;
 
   const scriptTimedWords = tokens.flatMap((token, index) => {
     const time = times[index];
@@ -212,5 +212,6 @@ export function alignReferenceScript(
     words,
     matchedWords,
     totalWords,
+    untimedWords,
   };
 }

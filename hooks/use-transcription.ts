@@ -174,6 +174,8 @@ export function useTranscription() {
                 const completionMessage = alignment
                   ? alignment.totalWords === 0
                     ? "The reference script contains no words to align."
+                    : alignment.untimedWords > 0
+                    ? `${alignment.untimedWords} reference words remain untimed near the end. Check the audio or retry with the other Whisper model.`
                     : alignment.matchedWords === alignment.totalWords
                     ? `Reference script applied; all ${alignment.totalWords} words matched to audio timings.`
                     : `Reference script applied; ${alignment.matchedWords}/${alignment.totalWords} words matched directly. Review estimated timestamps.`

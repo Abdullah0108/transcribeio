@@ -114,6 +114,25 @@ test("estimates timestamps only for reference words missing from ASR", () => {
   assert.equal(result.totalWords, 3);
 });
 
+test("does not pile an unspoken script tail onto the final audio second", () => {
+  const tail = Array.from({ length: 100 }, (_, index) => `extra${index}`);
+  const result = alignReferenceScript(
+    `The recording ends here. ${tail.join(" ")}`,
+    [
+      { start: 0, end: 0.2, text: " The" },
+      { start: 0.2, end: 0.45, text: " recording" },
+      { start: 0.45, end: 0.6, text: " ends" },
+      { start: 0.6, end: 0.75, text: " here." },
+    ],
+    1,
+  );
+
+  assert.ok(result.untimedWords >= 98);
+  assert.ok(result.words.length <= 6);
+  assert.ok(result.words.every((word) => word.start < 1));
+  assert.ok(result.words.every((word) => word.end <= 1));
+});
+
 test("deduplicates overlapping ASR words but retains deliberate repetition", () => {
   const words = removeOverlappingDuplicateWords([
     { start: 0, end: 0.2, text: " no" },
