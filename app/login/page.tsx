@@ -1,2 +1,2 @@
-import { SiteHeader } from "@/components/site-header";import { SiteFooter } from "@/components/site-footer";import { AuthForm } from "@/components/auth-form";
-export default function LoginPage(){return <div className="site-page"><SiteHeader/><main className="auth-page site-container"><div><span className="eyebrow">WELCOME BACK</span><h1>Pick up where<br/><em>you left off.</em></h1><p>Your saved transcripts are waiting in your library.</p></div><div className="auth-panel"><h2>Log in</h2><AuthForm mode="login"/></div></main><SiteFooter/></div>}
+import { redirect } from "next/navigation";
+export default function LoginPage(){redirect("/studio")}

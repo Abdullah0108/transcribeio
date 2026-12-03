@@ -1,6 +1,8 @@
 import { supabaseServer } from "@/lib/supabase/server";
+import { authEnabled } from "@/lib/supabase/config";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!authEnabled) return Response.json({ error: "Account saving is disabled." }, { status: 503 });
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -10,6 +12,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 }
 
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
+  if (!authEnabled) return Response.json({ error: "Account saving is disabled." }, { status: 503 });
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });

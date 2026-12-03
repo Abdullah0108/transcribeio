@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/supabase/server";
 import type { TranscriptSegment } from "@/types/transcription";
+import { authEnabled } from "@/lib/supabase/config";
 
 function validSegments(value: unknown): value is TranscriptSegment[] {
   return Array.isArray(value) && value.length <= 20000 && value.every((s) =>
@@ -10,6 +11,7 @@ function validSegments(value: unknown): value is TranscriptSegment[] {
 }
 
 export async function POST(request: Request) {
+  if (!authEnabled) return Response.json({ error: "Account saving is disabled." }, { status: 503 });
   const supabase = await supabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AudioLines, Library } from "lucide-react";
+import { AudioLines } from "lucide-react";
 import { usePathname } from "next/navigation";
 
 export function Header() {
@@ -11,7 +11,7 @@ export function Header() {
         <Link
           aria-label="Transcribeio home"
           className="flex items-center gap-3"
-          href="/profile"
+          href="/studio"
         >
           <span className="accent-bg flex size-9 items-center justify-center rounded-xl">
             <AudioLines aria-hidden="true" size={19} />
@@ -21,7 +21,6 @@ export function Header() {
           </span>
         </Link>
         <div className="flex items-center gap-3">
-          <Link className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border)] px-3 text-xs font-medium" href="/profile"><Library size={15}/> Library</Link>
           <Link
             className="flex h-9 items-center gap-2 rounded-xl border border-[var(--border)] px-3 text-xs font-medium transition-colors hover:bg-white/[0.06]"
             href={isCombinePage ? "/studio" : "/combine"}

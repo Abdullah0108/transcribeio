@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useTranscription } from "@/hooks/use-transcription";
 import { parseTimestampOffset } from "@/lib/time-formatter";
 import type { TranscriptionSettings } from "@/types/transcription";
+import { authEnabled } from "@/lib/supabase/config";
 
 const INITIAL_SETTINGS: TranscriptionSettings = {
   interval: 2,
@@ -258,7 +259,7 @@ export function VoiceTranscriber({initialTranscriptId}:{initialTranscriptId?:str
           </div>
 
           <Card className="flex h-[min(76vh,780px)] min-h-[520px] flex-col overflow-hidden lg:h-full lg:min-h-0">
-            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-2"><input aria-label="Transcript title" className="min-w-0 flex-1 bg-transparent text-xs outline-none" maxLength={200} onChange={e=>setSavedTitle(e.target.value)} placeholder="Transcript title" value={savedTitle||audio?.file.name||""}/><span aria-live="polite" className="muted hidden text-xs sm:block">{saveMessage}</span><Button disabled={saving||!transcription.segments.length} onClick={()=>void saveTranscript()} variant="secondary"><Save size={14}/>{saving?"Saving...":"Save"}</Button></div>
+            <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-2"><input aria-label="Transcript title" className="min-w-0 flex-1 bg-transparent text-xs outline-none" maxLength={200} onChange={e=>setSavedTitle(e.target.value)} placeholder="Transcript title" value={savedTitle||audio?.file.name||""}/><span aria-live="polite" className="muted hidden text-xs sm:block">{authEnabled ? saveMessage : "Account saving is disabled."}</span><Button disabled={!authEnabled||saving||!transcription.segments.length} onClick={()=>void saveTranscript()} variant="secondary"><Save size={14}/>{saving?"Saving...":"Save"}</Button></div>
             <TranscriptEditor
               allowEditing={settings.allowEditing}
               currentTime={currentTime}
